@@ -1,0 +1,101 @@
+server:
+  port: 8080
+  tomcat:
+    # 压测 500 并发时的线程池。默认 200 够用，
+    # 调太大会让「线程都在等 DB 连接」的假并发变多，RT 反而更差。
+    threads:
+      max: 200
+      min-spare: 20
+    accept-count: 500
+
+spring:
+  config:
+    # 本地私有覆盖配置（已 gitignore）。文件不存在时 optional 会自动跳过，
+    # 公开仓库默认走 docker-compose 的 root/root。
+    import: "optional:classpath:application-private.yml"
+
+  application:
+    name: community-life
+
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    # allowPublicKeyRetrieval=true 是 MySQL 8 用 caching_sha2_password 时的必需参数，
+    # 漏了会报 "Public Key Retrieval is not allowed"
+    url: jdbc:mysql://localhost:3306/community_life?useSSL=false&serverTimezone=Asia/Shanghai&characterEncoding=utf8&allowPublicKeyRetrieval=true&rewriteBatchedStatements=true
+    username: root
+    # 公开仓库使用 docker-compose 默认的 root/root；本机密码不同请写在 application-private.yml
+    password: root
+    hikari:
+      # 连接池不是越大越好：Hikari 官方建议 10~20 起步。
+      # 设成 50 是为了压测时不至于在池上排队，掩盖真实瓶颈。
+      maximum-pool-size: 50
+      minimum-idle: 10
+      connection-timeout: 3000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+
+  sql:
+    init:
+      # 建表交给 docker-compose 挂载的 sql/init.sql 执行一次。
+      # 写成 always 会在每次启动时跑 init.sql 里的 drop table，数据全丢
+      mode: never
+
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      # password:
+      timeout: 2000ms
+      lettuce:
+        pool:
+          max-active: 64
+          max-idle: 16
+          min-idle: 4
+
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: community
+    password: community123
+    # 发布确认：等 broker ack 才算发布成功，失败交给本地消息表重试
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+    listener:
+      simple:
+        acknowledge-mode: manual
+        prefetch: 10
+
+  jackson:
+    # 时间统一输出成 "2026-01-01 12:00:00" 而不是时间戳数组，
+    # 前端不用再处理一遍
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+    default-property-inclusion: non_null
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    # 开发期打 SQL，压测时一定要关掉：toString 的日志开销会污染 RT 数据
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    banner: false
+    db-config:
+      id-type: auto
+
+app:
+  jwt:
+    # HS256 需要至少 32 字节，太短会抛 WeakKeyException。
+    # 生产环境必须从环境变量注入，不能进代码仓库。
+    secret: community-life-demo-secret-key-2026-please-change-me
+    expire-minutes: 120
+  order:
+    # 演示用 30 秒，真实电商是 15~30 分钟
+    timeout-seconds: 30
+    scan-batch: 200
+
+logging:
+  level:
+    com.community.life: debug
+    org.springframework.jdbc.core: info

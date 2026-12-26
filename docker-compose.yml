@@ -1,0 +1,94 @@
+version: "3.8"
+
+# 只跑中间件，应用在 IDE 里跑（便于打断点、看日志、热更新）。
+# 这就是「本机开发 + Docker 中间件」的开发模式：
+# 不污染本机环境，也不用为了一个 Redis 装一整套虚拟机。
+#
+# 内存限制是按「一台 8G 笔记本同时开 IDEA」估的：
+# MySQL 1G + Redis 384M ≈ 1.4G，留够 Java 进程的空间。
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: community-life-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      TZ: Asia/Shanghai
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_general_ci
+      - --default-time-zone=+08:00
+      # 慢查询阈值 0.2 秒。压测时先看慢日志，比盲目加缓存有效得多。
+      - --slow_query_log=1
+      - --long_query_time=0.2
+      - --max_connections=300
+    ports:
+      - "3306:3306"
+    volumes:
+      - ./sql/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - mysql-data:/var/lib/mysql
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7.2-alpine
+    container_name: community-life-redis
+    restart: unless-stopped
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --maxmemory
+      - "256mb"
+      # 用 allkeys-lru：缓存场景下宁可淘汰冷 key，也不能让写操作报 OOM
+      - --maxmemory-policy
+      - allkeys-lru
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    deploy:
+      resources:
+        limits:
+          memory: 384M
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    container_name: community-life-rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: community
+      RABBITMQ_DEFAULT_PASS: community123
+      TZ: Asia/Shanghai
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  mysql-data:
+  redis-data:
+  rabbitmq-data:

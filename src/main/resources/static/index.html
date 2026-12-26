@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>community-life 最小前端</title>
+    <style>
+        :root {
+            --bg: #f5f7fb;
+            --card: #ffffff;
+            --text: #1f2937;
+            --muted: #6b7280;
+            --line: #e5e7eb;
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --danger: #b91c1c;
+            --ok: #059669;
+            --radius: 12px;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+            background: var(--bg);
+            color: var(--text);
+        }
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 24px;
+            background: #0f172a;
+            color: #fff;
+        }
+        .brand { font-weight: 700; letter-spacing: .3px; }
+        .userbar { display: flex; gap: 12px; align-items: center; font-size: 14px; }
+        main { max-width: 1120px; margin: 20px auto 60px; padding: 0 16px; }
+        .card {
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            padding: 16px 18px;
+            margin-bottom: 16px;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
+        }
+        h2 { margin: 0 0 12px; font-size: 17px; }
+        h3 { margin: 0 0 8px; font-size: 15px; }
+        .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+        input, select, textarea {
+            padding: 8px 10px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            font: inherit;
+            background: #fff;
+            color: var(--text);
+        }
+        input, select { min-height: 36px; }
+        input[type="number"] { width: 120px; }
+        textarea { width: 100%; min-height: 76px; resize: vertical; }
+        button {
+            padding: 8px 14px;
+            border: 0;
+            border-radius: 8px;
+            background: var(--primary);
+            color: #fff;
+            cursor: pointer;
+            font: inherit;
+        }
+        button:hover { background: var(--primary-dark); }
+        button.ghost { background: transparent; border: 1px solid rgba(255, 255, 255, .35); color: #fff; }
+        button.secondary { background: #eef2ff; color: #1e40af; }
+        button.danger { background: #fee2e2; color: var(--danger); }
+        button.small { padding: 4px 10px; font-size: 12px; border-radius: 6px; }
+        button:disabled { opacity: .55; cursor: not-allowed; }
+        .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 16px; }
+        .tab { background: #e5e7eb; color: #374151; }
+        .tab.active { background: var(--primary); color: #fff; }
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; }
+        .hint { color: var(--muted); font-size: 12px; margin: 6px 0 0; line-height: 1.6; }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+        th { color: var(--muted); font-weight: 600; font-size: 12px; }
+        .note-card { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; }
+        #itemsArea, #merchantOrdersArea { overflow-x: auto; }
+        .note-meta { color: var(--muted); font-size: 12px; margin: 4px 0 8px; display: flex; gap: 10px; flex-wrap: wrap; }
+        .note-content { white-space: pre-wrap; line-height: 1.6; margin: 6px 0 10px; }
+        .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; background: #eef2ff; color: #3730a3; font-size: 12px; }
+        pre.result {
+            background: #0f172a;
+            color: #e2e8f0;
+            padding: 10px 12px;
+            border-radius: 8px;
+            overflow: auto;
+            font-size: 12px;
+            margin: 10px 0 0;
+            min-height: 20px;
+        }
+        .toast {
+            position: fixed;
+            right: 20px;
+            bottom: 24px;
+            max-width: 420px;
+            padding: 10px 14px;
+            border-radius: 8px;
+            background: #111827;
+            color: #fff;
+            font-size: 14px;
+            opacity: 0;
+            transform: translateY(8px);
+            pointer-events: none;
+            transition: .2s;
+            z-index: 100;
+        }
+        .toast.show { opacity: 1; transform: translateY(0); }
+        .toast.error { background: var(--danger); }
+        .hidden { display: none !important; }
+        .idem-key { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: #374151; }
+    </style>
+</head>
+<body>
+<header>
+    <div class="brand">community-life · 最小前端</div>
+    <div class="userbar">
+        <span id="userInfo">未登录</span>
+        <button id="logoutBtn" class="ghost small hidden">退出登录</button>
+    </div>
+</header>
+
+<main>
+    <section class="card" id="loginPanel">
+        <h2>登录</h2>
+        <div class="row">
+            <input id="loginPhone" placeholder="手机号，如 13800000001" value="13800000001" autocomplete="username">
+            <input id="loginPassword" type="password" placeholder="密码（演示任意非空）" value="123456" autocomplete="current-password">
+            <button id="loginBtn">登录</button>
+        </div>
+        <p class="hint">
+            演示账号：用户 <code>13800000001</code> / 商户 <code>13900000001</code> / 管理员 <code>13700000001</code>，密码任意非空。
+            登录后 token 保存在浏览器 localStorage（仅演示用）。
+        </p>
+    </section>
+
+    <nav class="tabs">
+        <button class="tab active" data-tab="shop">店铺与下单</button>
+        <button class="tab" data-tab="seckill">秒杀抢券</button>
+        <button class="tab" data-tab="note">社区笔记</button>
+        <button class="tab" data-tab="sign">签到积分</button>
+        <button class="tab" data-tab="merchant">商户订单</button>
+    </nav>
+
+    <!-- 店铺与下单 -->
+    <section class="tab-panel active" id="tab-shop">
+        <div class="card">
+            <h2>店铺详情与商品</h2>
+            <div class="row">
+                <label>店铺 ID：</label>
+                <input id="shopId" type="number" min="1" value="1">
+                <button id="loadShopBtn" class="secondary">加载店铺与商品</button>
+            </div>
+            <div id="shopInfo" class="hint">点击“加载店铺与商品”。</div>
+            <div id="itemsArea" style="margin-top: 12px;"></div>
+        </div>
+
+        <div class="card">
+            <h2>下单 / 支付 / 查详情</h2>
+            <div class="row">
+                <label>商品 ID：</label>
+                <input id="orderItemId" type="number" min="1" value="1">
+                <label>数量：</label>
+                <input id="orderQuantity" type="number" min="1" value="1">
+                <button id="submitOrderBtn">提交订单</button>
+            </div>
+            <div class="row">
+                <span class="hint">当前幂等键：</span>
+                <span id="idemKey" class="idem-key"></span>
+                <button id="resetIdemKeyBtn" class="small secondary">新下单意图（重置 key）</button>
+            </div>
+            <p class="hint">
+                同一个 idemKey 重试会返回同一笔订单；修改商品/数量会自动换新 key；下单成功后也会换新 key。
+            </p>
+            <div class="row" style="margin-top: 12px;">
+                <label>订单号：</label>
+                <input id="orderDetailNo" placeholder="下单成功后自动填入" style="min-width: 240px;">
+                <button id="queryOrderBtn" class="secondary">查询详情</button>
+                <button id="payOrderBtn">支付</button>
+            </div>
+            <pre id="orderResult" class="result"></pre>
+        </div>
+    </section>
+
+    <!-- 秒杀 -->
+    <section class="tab-panel" id="tab-seckill">
+        <div class="card">
+            <h2>秒杀抢券</h2>
+            <div class="row">
+                <label>券 ID：</label>
+                <input id="voucherId" type="number" min="1" value="1">
+                <button id="warmupBtn" class="secondary">预热库存（ADMIN）</button>
+                <button id="seckillBtn">抢券</button>
+            </div>
+            <p class="hint">
+                先用管理员账号（13700000001）点“预热库存”，再切换普通用户（13800000001）抢券。
+                抢券返回 orderNo 表示“已受理”，落库由本地消息表 → RabbitMQ 异步完成。
+            </p>
+            <pre id="seckillResult" class="result"></pre>
+        </div>
+    </section>
+
+    <!-- 社区笔记 -->
+    <section class="tab-panel" id="tab-note">
+        <div class="card">
+            <h2>发布笔记</h2>
+            <div class="row">
+                <input id="noteTitle" placeholder="标题（必填，最多 100 字）" style="min-width: 260px; flex: 1;">
+                <input id="noteImages" placeholder='图片 JSON 数组（可选），如 ["https://example.com/a.jpg"]' style="min-width: 280px; flex: 1;">
+            </div>
+            <textarea id="noteContent" placeholder="内容（必填）"></textarea>
+            <div class="row" style="margin-top: 10px;">
+                <button id="createNoteBtn">发布</button>
+                <span class="hint">发布需要登录。</span>
+            </div>
+        </div>
+        <div class="card">
+            <h2>笔记列表</h2>
+            <div id="notesArea" class="hint">加载中...</div>
+            <div class="row" style="margin-top: 12px;">
+                <button id="loadMoreNotes" class="secondary hidden">加载更多</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- 签到 -->
+    <section class="tab-panel" id="tab-sign">
+        <div class="card">
+            <h2>每日签到</h2>
+            <div id="signStatus" class="hint">请先登录。</div>
+            <div class="row" style="margin-top: 12px;">
+                <button id="signInBtn">今日签到</button>
+            </div>
+            <pre id="signResult" class="result"></pre>
+            <p class="hint">每天基础 5 分；连续签到天数每满 7 天（7、14、21…）当天奖励 25 分。</p>
+        </div>
+    </section>
+
+    <!-- 商户订单 -->
+    <section class="tab-panel" id="tab-merchant">
+        <div class="card">
+            <h2>商户订单（MERCHANT / ADMIN）</h2>
+            <div class="row">
+                <label>状态：</label>
+                <select id="merchantStatus">
+                    <option value="">全部</option>
+                    <option value="CREATED">CREATED</option>
+                    <option value="PAID">PAID</option>
+                    <option value="ACCEPTED">ACCEPTED</option>
+                    <option value="COMPLETED">COMPLETED</option>
+                    <option value="CANCELLED">CANCELLED</option>
+                    <option value="CLOSED">CLOSED</option>
+                </select>
+                <button id="loadMerchantOrdersBtn" class="secondary">刷新</button>
+            </div>
+            <p class="hint">
+                用商户 13900000001 或管理员 13700000001 登录后查看；PAID 可接单，ACCEPTED 可完成。
+            </p>
+            <div id="merchantOrdersArea" class="hint" style="margin-top: 12px;">请先登录。</div>
+        </div>
+    </section>
+</main>
+
+<div id="toast" class="toast" role="status"></div>
+
+<script>
+(function () {
+    'use strict';
+
+    const $ = (selector) => document.querySelector(selector);
+    const $$ = (selector) => Array.from(document.querySelectorAll(selector));
+
+    const state = {
+        token: localStorage.getItem('cl_token') || '',
+        user: readStoredUser(),
+        orderIdemKey: newIdemKey(),
+        currentOrderNo: '',
+        notes: [],
+        notesCursor: null
+    };
+
+    // ---------- 基础工具 ----------
+    function readStoredUser() {
+        try {
+            return JSON.parse(localStorage.getItem('cl_user') || 'null');
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function newIdemKey() {
+        if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+            return window.crypto.randomUUID();
+        }
+        return 'idem-' + Date.now() + '-' + Math.random().toString(16).slice(2);
+    }
+
+    function esc(value) {
+        return String(value == null ? '' : value).replace(/[&<>"']/g, (c) => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[c]));
+    }
+
+    function formatTime(value) {
+        if (!value) return '-';
+        return String(value).replace('T', ' ').slice(0, 19);
+    }
+
+    function formatMoney(cents) {
+        if (cents === null || cents === undefined) return '-';
+        return '¥' + (Number(cents) / 100).toFixed(2);
+    }
+
+    let toastTimer = null;
+    function toast(message, isError) {
+        const el = $('#toast');
+        el.textContent = message;
+        el.classList.toggle('error', !!isError);
+        el.classList.add('show');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+    }
+
+    async function api(path, options) {
+        const opts = options || {};
+        const headers = Object.assign({'Content-Type': 'application/json'}, opts.headers || {});
+        if (state.token) {
+            headers['Authorization'] = 'Bearer ' + state.token;
+        }
+        const response = await fetch(path, Object.assign({}, opts, {headers}));
+        let body;
+        try {
+            body = await response.json();
+        } catch (e) {
+            throw new Error('服务端返回非 JSON，HTTP ' + response.status);
+        }
+        if (!body || typeof body.code !== 'number') {
+            throw new Error('响应格式异常');
+        }
+        if (body.code === 401) {
+            if (state.token) {
+                clearAuth();
+            }
+            throw new Error(body.message || '请先登录');
+        }
+        if (body.code !== 0) {
+            throw new Error(body.message || ('请求失败，code=' + body.code));
+        }
+        return body.data;
+    }
+
+    // ---------- 登录态 ----------
+    function renderAuth() {
+        const info = $('#userInfo');
+        const logout = $('#logoutBtn');
+        if (state.user) {
+            info.textContent = (state.user.nickname || ('用户#' + state.user.userId))
+                + '（' + (state.user.role || '-') + '）';
+            logout.classList.remove('hidden');
+        } else {
+            info.textContent = '未登录';
+            logout.classList.add('hidden');
+        }
+    }
+
+    function clearAuth() {
+        state.token = '';
+        state.user = null;
+        localStorage.removeItem('cl_token');
+        localStorage.removeItem('cl_user');
+        renderAuth();
+    }
+
+    async function login() {
+        const phone = $('#loginPhone').value.trim();
+        const password = $('#loginPassword').value;
+        if (!phone || !password) {
+            toast('请输入手机号和密码', true);
+            return;
+        }
+        try {
+            const data = await api('/api/auth/login', {
+                method: 'POST',
+                body: JSON.stringify({phone: phone, password: password})
+            });
+            state.token = data.token;
+            state.user = {
+                userId: data.userId,
+                nickname: data.nickname,
+                role: data.role
+            };
+            localStorage.setItem('cl_token', state.token);
+            localStorage.setItem('cl_user', JSON.stringify(state.user));
+            renderAuth();
+            toast('登录成功：' + (data.nickname || data.phone));
+            refreshCurrentTab();
+        } catch (e) {
+            toast(e.message, true);
+        }
+    }
+
+    function logout() {
+        clearAuth();
+        toast('已退出登录');
+        refreshCurrentTab();
+    }
+
+    // ---------- 标签页 ----------
+    function switchTab(name) {
+        $$('.tab').forEach((btn) => btn.classList.toggle('active', btn.dataset.tab === name));
+        $$('.tab-panel').forEach((panel) => panel.classList.toggle('active', panel.id === 'tab-' + name));
+        if (name === 'shop') loadShop();
+        if (name === 'note') loadNotes(true);
+        if (name === 'sign') loadSignStatus();
+        if (name === 'merchant') loadMerchantOrders();
+    }
+
+    function refreshCurrentTab() {
+        const active = $('.tab-panel.active');
+        if (!active) return;
+        const name = active.id.replace('tab-', '');
+        if (name === 'shop') loadShop();
+        if (name === 'note') loadNotes(true);
+        if (name === 'sign') loadSignStatus();
+        if (name === 'merchant') loadMerchantOrders();
+    }
+
+    // ---------- 店铺与商品 ----------
+    async function loadShop() {
+        const shopId = $('#shopId').value.trim() || '1';
+        const info = $('#shopInfo');
+        const itemsArea = $('#itemsArea');
+        try {
+            const shop = await api('/api/shop/' + encodeURIComponent(shopId));
+            const items = await api('/api/shop/' + encodeURIComponent(shopId) + '/items');
+            info.innerHTML = '<strong>' + esc(shop.name || ('店铺#' + shopId)) + '</strong>'
+                + ' · ID ' + esc(shop.id)
+                + ' · 类型 ' + esc(shop.typeId)
+                + ' · 状态 ' + esc(shop.status)
+                + '<br>地址：' + esc(shop.address || '-')
+                + ' · 评分：' + esc(shop.score == null ? '-' : shop.score);
+            renderItems(items || []);
+        } catch (e) {
+            info.innerHTML = '<span style="color:#b91c1c">' + esc(e.message) + '</span>';
+            itemsArea.innerHTML = '';
+        }
+    }
+
+    function renderItems(items) {
+        if (!items.length) {
+            $('#itemsArea').innerHTML = '<p class="hint">暂无上架商品。</p>';
+            return;
+        }
+        const rows = items.map((item) => {
+            return '<tr>'
+                + '<td>' + esc(item.id) + '</td>'
+                + '<td>' + esc(item.name) + '</td>'
+                + '<td>' + formatMoney(item.priceInCent) + '</td>'
+                + '<td>' + esc(item.stock == null ? 0 : item.stock) + '</td>'
+                + '<td><button class="small secondary" data-action="pick-item" data-id="' + esc(item.id) + '">选用</button></td>'
+                + '</tr>';
+        }).join('');
+        $('#itemsArea').innerHTML = '<table>'
+            + '<thead><tr><th>ID</th><th>名称</th><th>价格</th><th>库存</th><th>操作</th></tr></thead>'
+            + '<tbody>' + rows + '</tbody></table>';
+    }
+
+    // ---------- 下单 ----------
+    function renderIdemKey() {
+        $('#idemKey').textContent = state.orderIdemKey;
+    }
+
+    function resetIdemKey() {
+        state.orderIdemKey = newIdemKey();
+        renderIdemKey();
+    }
+
+    async function submitOrder() {
+        const itemId = Number($('#orderItemId').value);
+        const quantity = Number($('#orderQuantity').value);
+        if (!Number.isInteger(itemId) || itemId <= 0) {
+            toast('商品 ID 不合法', true);
+            return;
+        }
+        if (!Number.isInteger(quantity) || quantity < 1) {
+            toast('数量必须大于 0', true);
+            return;
+        }
+        try {
+            const order = await api('/api/order', {
+                method: 'POST',
+                body: JSON.stringify({
+                    itemId: itemId,
+                    quantity: quantity,
+                    idemKey: state.orderIdemKey
+                })
+            });
+            state.currentOrderNo = order.orderNo;
+            $('#orderDetailNo').value = order.orderNo;
+            renderOrderResult(order);
+            toast('下单成功：' + order.orderNo);
+            resetIdemKey();
+            loadShop();
+        } catch (e) {
+            toast(e.message, true);
+        }
+    }
+
+    async function queryOrder() {
+        const orderNo = ($('#orderDetailNo').value || state.currentOrderNo || '').trim();
+        if (!orderNo) {
+            toast('请输入订单号', true);
+            return;
+        }
+        try {
+            const order = await api('/api/order/' + encodeURIComponent(orderNo));
+            renderOrderResult(order);
+        } catch (e) {
+            toast(e.message, true);
+        }
+    }
+
+    async function payOrder() {
+        const orderNo = ($('#orderDetailNo').value || state.currentOrderNo || '').trim();
+        if (!orderNo) {
+            toast('请输入订单号', true);
+            return;
+        }
+        try {
+            await api('/api/order/' + encodeURIComponent(orderNo) + '/pay', {method: 'POST'});
+            toast('支付回调成功：' + orderNo);
+            await queryOrder();
+        } catch (e) {
+            toast(e.message, true);
+        }
+    }
+
+    function renderOrderResult(order) {
+        if (!order) {
+            $('#orderResult').textContent = '';
+            return;
+        }
+        const lines = [
+            '订单号: ' + (order.orderNo || '-'),
+            '状态: ' + (order.status || '-'),
+            '商品: ' + (order.itemId || '-') + ' × ' + (order.quantity || '-'),
+            '金额: ' + formatMoney(order.amountInCent),
+            '下单时间: ' + formatTime(order.createTime),
+            '接单时间: ' + formatTime(order.acceptTime),
+            '完成时间: ' + formatTime(order.completeTime)
+        ];
+        $('#orderResult').textContent = lines.join('\n');
+    }
+
+    // ---------- 秒杀 ----------
+    async function warmupVoucher() {
+        const voucherId = $('#voucherId').value.trim() || '1';
+        try {
+            await api('/api/voucher/' + encodeURIComponent(voucherId) + '/warmup', {method: 'POST'});
+            $('#seckillResult').textContent = '预热成功，voucherId=' + voucherId;
+            toast('预热成功');
+        } catch (e) {
+            toast(e.message + '（预热需要 ADMIN 登录）', true);
+        }
+    }
+
+    async function seckill() {
+        const voucherId = $('#voucherId').value.trim() || '1';
+        try {
+            const orderNo = await api('/api/voucher/' + encodeURIComponent(voucherId) + '/seckill', {method: 'POST'});
+            $('#seckillResult').textContent = '抢券已受理，orderNo = ' + orderNo
+                + '\n落库由本地消息表 → RabbitMQ 异步完成，稍后可查 DB t_voucher_order。';
+            toast('抢券成功：' + orderNo);
+        } catch (e) {
+            toast(e.message, true);
+        }
+    }
+
+    // ---------- 社区笔记 ----------
+    async function loadNotes(reset) {
+        if (reset) {
+            state.notes = [];
+            state.notesCursor = null;
+        }
+        const params = new URLSearchParams();
+        params.set('limit', '10');
+        if (!reset && state.notesCursor) {
+            params.set('lastId', state.notesCursor);
+        }
+        try {
+            const data = await api('/api/note/list?' + params.toString());
+            const list = (data && data.list) || [];
+            state.notes = reset ? list : state.notes.concat(list);
+            state.notesCursor = (data && data.nextCursor) || null;
+            renderNotes();
+        } catch (e) {
+            $('#notesArea').innerHTML = '<span style="color:#b91c1c">' + esc(e.message) + '</span>';
+        }
+    }
+
+    function renderNotes() {
+        const area = $('#notesArea');
+        if (!state.notes.length) {
+            area.innerHTML = '<p class="hint">暂无笔记，发布一条试试。</p>';
+        } else {
+            area.innerHTML = state.notes.map((note) => {
+                const canDelete = state.user && (
+                    state.user.role === 'ADMIN'
+                    || Number(state.user.userId) === Number(note.authorId)
+                );
+                const liked = !!note.liked;
+                return '<div class="note-card">'
+                    + '<h3>' + esc(note.title) + '</h3>'
+                    + '<div class="note-meta">'
+                    + '<span>作者：' + esc(note.authorNickname || ('用户#' + note.authorId)) + '</span>'
+                    + '<span>时间：' + esc(formatTime(note.createTime)) + '</span>'
+                    + '<span>点赞：' + esc(note.likeCount == null ? 0 : note.likeCount) + '</span>'
+                    + '</div>'
+                    + '<div class="note-content">' + esc(note.content || '') + '</div>'
+                    + '<div class="row">'
+                    + '<button class="small ' + (liked ? 'secondary' : '') + '" data-action="' + (liked ? 'unlike' : 'like') + '" data-id="' + esc(note.id) + '">'
+                    + (liked ? '取消点赞' : '点赞') + '</button>'
+                    + (canDelete
+                        ? '<button class="small danger" data-action="delete-note" data-id="' + esc(note.id) + '">删除</button>'
+                        : '')
+                    + '</div>'
+                    + '</div>';
+            }).join('');
+        }
+        $('#loadMoreNotes').classList.toggle('hidden', !state.notesCursor);
+    }
+
+    async function createNote() {
+        const title = $('#noteTitle').value.trim();
+        const content = $('#noteContent').value.trim();
+        const images = $('#noteImages').value.trim();
+        if (!title || !content) {
+            toast('标题和内容不能为空', true);
+            return;
+        }
+        const body = {title: title, content: content};
+        if (images) body.images = images;
+        try {
+            const id = await api('/api/note', {method: 'POST', body: JSON.stringify(body)});
+            $('#noteTitle').value = '';
+            $('#noteContent').value = '';
+            $('#noteImages').value = '';
+            toast('发布成功，笔记 ID=' + id);
+            await loadNotes(true);
+        } catch (e) {
+            toast(e.message, true);
+        }
+    }
+
+    async function handleNoteAction(action, id) {
+        if (action === 'like' || action === 'unlike') {
+            const data = await api('/api/note/' + encodeURIComponent(id) + '/like', {
+                method: action === 'like' ? 'POST' : 'DELETE'
+            });
+            const note = state.notes.find((n) => String(n.id) === String(id));
+            if (note) {
+                note.liked = action === 'like';
+                if (data && data.likeCount != null) note.likeCount = data.likeCount;
+            }
+            renderNotes();
+        } else if (action === 'delete-note') {
+            if (!window.confirm('确定删除这条笔记？')) return;
+            await api('/api/note/' + encodeURIComponent(id), {method: 'DELETE'});
+            toast('笔记已删除');
+            await loadNotes(true);
+        }
+    }
+
+    // ---------- 签到 ----------
+    async function loadSignStatus() {
+        const area = $('#signStatus');
+        if (!state.token) {
+            area.innerHTML = '<span class="hint">请先登录后再查看签到状态。</span>';
+            return;
+        }
+        try {
+            const s = await api('/api/sign/status');
+            area.innerHTML = '<div class="row">'
+                + '<span class="badge">今日已签：' + (s.todaySigned ? '是' : '否') + '</span>'
+                + '<span class="badge">连续签到：' + esc(s.streak) + ' 天</span>'
+                + '<span class="badge">本月签到：' + esc(s.monthSignedCount) + ' 天</span>'
+                + '<span class="badge">当前积分：' + esc(s.points) + '</span>'
+                + '</div>';
+        } catch (e) {
+            area.innerHTML = '<span style="color:#b91c1c">' + esc(e.message) + '</span>';
+        }
+    }
+
+    async function signIn() {
+        if (!state.token) {
+            toast('请先登录', true);
+            return;
+        }
+        try {
+            const s = await api('/api/sign/in', {method: 'POST'});
+            $('#signResult').textContent = '签到成功\n本次积分: ' + s.reward
+                + '\n连续签到: ' + s.streak + ' 天\n当前总积分: ' + s.points;
+            toast('签到成功，获得 ' + s.reward + ' 积分');
+            await loadSignStatus();
+        } catch (e) {
+            toast(e.message, true);
+        }
+    }
+
+    // ---------- 商户订单 ----------
+    async function loadMerchantOrders() {
+        const area = $('#merchantOrdersArea');
+        if (!state.token) {
+            area.innerHTML = '<span class="hint">请先登录商户或管理员账号。</span>';
+            return;
+        }
+        const status = $('#merchantStatus').value;
+        const params = new URLSearchParams();
+        params.set('limit', '20');
+        if (status) params.set('status', status);
+        try {
+            const data = await api('/api/merchant/orders?' + params.toString());
+            const list = (data && data.list) || [];
+            if (!list.length) {
+                area.innerHTML = '<p class="hint">暂无订单。</p>';
+                return;
+            }
+            const rows = list.map((o) => {
+                let actions = '-';
+                if (o.status === 'PAID') {
+                    actions = '<button class="small" data-action="accept" data-order-no="' + esc(o.orderNo) + '">接单</button>';
+                } else if (o.status === 'ACCEPTED') {
+                    actions = '<button class="small" data-action="complete" data-order-no="' + esc(o.orderNo) + '">完成</button>';
+                }
+                return '<tr>'
+                    + '<td>' + esc(o.orderNo) + '</td>'
+                    + '<td>' + esc(o.status) + '</td>'
+                    + '<td>' + esc(o.itemName || ('商品#' + o.itemId)) + '</td>'
+                    + '<td>' + esc(o.quantity) + '</td>'
+                    + '<td>' + formatMoney(o.amountInCent) + '</td>'
+                    + '<td>' + esc(formatTime(o.createTime)) + '</td>'
+                    + '<td>' + esc(formatTime(o.payTime)) + '</td>'
+                    + '<td>' + esc(formatTime(o.acceptTime)) + '</td>'
+                    + '<td>' + esc(formatTime(o.completeTime)) + '</td>'
+                    + '<td>' + actions + '</td>'
+                    + '</tr>';
+            }).join('');
+            area.innerHTML = '<table>'
+                + '<thead><tr><th>订单号</th><th>状态</th><th>商品</th><th>数量</th><th>金额</th>'
+                + '<th>下单</th><th>支付</th><th>接单</th><th>完成</th><th>操作</th></tr></thead>'
+                + '<tbody>' + rows + '</tbody></table>';
+        } catch (e) {
+            area.innerHTML = '<span style="color:#b91c1c">' + esc(e.message) + '</span>';
+        }
+    }
+
+    async function handleMerchantAction(action, orderNo) {
+        try {
+            await api('/api/order/' + encodeURIComponent(orderNo) + '/' + action, {method: 'POST'});
+            toast(action === 'accept' ? '接单成功' : '订单已完成');
+            await loadMerchantOrders();
+        } catch (e) {
+            toast(e.message, true);
+        }
+    }
+
+    // ---------- 事件绑定 ----------
+    function bindEvents() {
+        $('#loginBtn').addEventListener('click', login);
+        $('#logoutBtn').addEventListener('click', logout);
+
+        $$('.tab').forEach((btn) => {
+            btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        $('#loadShopBtn').addEventListener('click', loadShop);
+        $('#itemsArea').addEventListener('click', (e) => {
+            const btn = e.target.closest('button[data-action="pick-item"]');
+            if (!btn) return;
+            $('#orderItemId').value = btn.dataset.id;
+            resetIdemKey();
+            toast('已选用商品 ID=' + btn.dataset.id + '，已生成新的幂等键');
+        });
+
+        $('#orderItemId').addEventListener('change', resetIdemKey);
+        $('#orderQuantity').addEventListener('change', resetIdemKey);
+        $('#resetIdemKeyBtn').addEventListener('click', () => {
+            resetIdemKey();
+            toast('已生成新的幂等键');
+        });
+        $('#submitOrderBtn').addEventListener('click', submitOrder);
+        $('#queryOrderBtn').addEventListener('click', queryOrder);
+        $('#payOrderBtn').addEventListener('click', payOrder);
+
+        $('#warmupBtn').addEventListener('click', warmupVoucher);
+        $('#seckillBtn').addEventListener('click', seckill);
+
+        $('#createNoteBtn').addEventListener('click', createNote);
+        $('#loadMoreNotes').addEventListener('click', () => loadNotes(false));
+        $('#notesArea').addEventListener('click', (e) => {
+            const btn = e.target.closest('button[data-action]');
+            if (!btn) return;
+            handleNoteAction(btn.dataset.action, btn.dataset.id).catch((err) => toast(err.message, true));
+        });
+
+        $('#signInBtn').addEventListener('click', signIn);
+
+        $('#loadMerchantOrdersBtn').addEventListener('click', loadMerchantOrders);
+        $('#merchantStatus').addEventListener('change', loadMerchantOrders);
+        $('#merchantOrdersArea').addEventListener('click', (e) => {
+            const btn = e.target.closest('button[data-action]');
+            if (!btn) return;
+            handleMerchantAction(btn.dataset.action, btn.dataset.orderNo).catch((err) => toast(err.message, true));
+        });
+    }
+
+    // ---------- 初始化 ----------
+    function init() {
+        renderAuth();
+        renderIdemKey();
+        bindEvents();
+        loadShop();
+        loadNotes(true);
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+})();
+</script>
+</body>
+</html>

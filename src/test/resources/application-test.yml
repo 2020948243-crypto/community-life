@@ -1,0 +1,30 @@
+spring:
+  datasource:
+    hikari:
+      maximum-pool-size: 50
+      # 200 并发用例会短暂排队，放宽到 10s，避免把连接等待误判成业务失败
+      connection-timeout: 10000
+
+app:
+  order:
+    # 测试里手动触发关单，避免延时队列在断言前把订单关掉
+    timeout-seconds: 3600
+    scan-batch: 200
+  jobs:
+    # 测试期间关掉定时任务，异步落库由测试手动调用 relay()
+    relay-interval-ms: 3600000
+    relay-initial-delay-ms: 3600000
+    scan-interval-ms: 3600000
+    scan-initial-delay-ms: 3600000
+    recover-interval-ms: 3600000
+    recover-initial-delay-ms: 3600000
+
+mybatis-plus:
+  configuration:
+    # 测试输出里不要打印 SQL，避免干扰失败信息
+    log-impl: org.apache.ibatis.logging.nologging.NoLoggingImpl
+
+logging:
+  level:
+    com.community.life: info
+    org.testcontainers: info

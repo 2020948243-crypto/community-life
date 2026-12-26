@@ -1,0 +1,19 @@
+# 构建产物
+target/
+*.class
+
+# IDE
+.idea/
+*.iml
+
+# 日志/压测结果
+*.log
+docs/loadtest/*.log
+docs/loadtest/*.csv
+docs/loadtest/*.jtl
+docs/loadtest/tokens.csv
+
+# 本地环境
+.env
+# 本地私有配置（本机数据库密码等敏感覆盖，不要提交）
+src/main/resources/application-private.yml
